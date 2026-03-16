@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <title>都留文科大学 録音処 (復活版)</title>
+  <style>
+    * { box-sizing: border-box; }
+    
+    body { 
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #e3f2fd 0%, #ffffff 100%);
+      min-height: 100vh;
+      color: #002f6c; 
+      position: relative;
+      overflow-x: hidden;
+    }
+    
+    body::before {
+      content: '🎓';
+      position: fixed;
+      top: -50px;
+      left: 15%;
+      font-size: 60px;
+      color: rgba(187, 222, 251, 0.6);
+      filter: blur(2px);
+      animation: paperFall 10s infinite ease-in;
+      z-index: -1;
+    }
+
+    body::after {
+      content: '📚';
+      position: fixed;
+      top: -50px;
+      right: 20%;
+      font-size: 40px;
+      color: rgba(187, 222, 251, 0.5);
+      filter: blur(3px);
+      animation: paperFall 14s infinite ease-in 4s;
+      z-index: -1;
+    }
+    
+    @keyframes paperFall {
+      0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+      15%  { opacity: 0.7; }
+      80%  { opacity: 0.3; }
+      100% { transform: translateY(100vh) translateX(60px) rotate(180deg); opacity: 0; }
+    }
+    
+    .container { 
+      background: #ffffff;
+      background-image: radial-gradient(#bbdefb 0.5px, transparent 0.5px);
+      background-size: 20px 20px;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08), inset 0 0 50px rgba(187, 222, 251, 0.2);
+      max-width: 550px;
+      margin: auto;
+      animation: fadeIn 0.8s ease-out;
+      border: 8px double #003366; 
+      position: relative;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    h1 { 
+      color: #002f6c;
+      text-align: center;
+      margin-bottom: 25px;
+      font-size: 24px;
+      font-weight: 700;
+      border-bottom: 2px solid #004c8c;
+      padding-bottom: 10px;
+      letter-spacing: 3px;
+    }
+    
+    .input-group { margin-bottom: 20px; }
+    .input-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #003366; font-size: 15px; }
+    .input-group select, .input-group input[type="text"] { width: 100%; padding: 12px 15px; border: 1px solid #004c8c; border-radius: 5px; font-size: 15px; background: #fdfefe; }
+
+    .button-group { display: flex; gap: 10px; margin: 20px 0; }
+    button { flex: 1; border: none; padding: 14px 20px; text-align: center; font-size: 16px; font-weight: 700; cursor: pointer; border-radius: 8px; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    #recordButton { background: #388e3c; color: #ffffff; }
+    #stopButton { background: #757575; color: #ffffff; }
+    #saveButton { background: #0056b3; color: #ffffff; width: 100%; }
+    
+    #status { margin-top: 20px; padding: 15px; background: #e3f2fd; border-left: 5px solid #004c8c; border-radius: 4px; text-align: center; font-weight: 600; color: #003366; }
+    .recording { background: #e3f2fd !important; border-left-color: #0056b3 !important; animation: bluePulse 2s infinite; }
+    
+    @keyframes bluePulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 86, 179, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(0, 86, 179, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 86, 179, 0); }
+    }
+    
+    .success { background: #f0fff0 !important; border-left-color: #2e8b57 !important; }
+    #audioPlayback { width: 100%; margin-top: 20px; border-radius: 50px; }
+    .container::before { content: '🎓'; position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 40px; background: #e3f2fd; padding: 0 15px; color: #003366; }
+    .decoration-university { text-align: center; font-size: 24px; margin-top: 20px; opacity: 0.6; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>🎓 都留文科大学 録音処</h1>
+    <div class="input-group">
+      <label for="groupSelect">🎓 クラス/グループを選択:</label>
+      <select id="groupSelect">
+        <option value="">-- 選択してください --</option>
+        <script>
+          for (let i = 1; i <= 50; i++) {
+            document.write(`<option value="${i}">クラス/グループ ${i}</option>`);
+          }
+        </script>
+      </select>
+    </div>
+    <div class="input-group">
+      <label for="nicknameInput">👤 お名前（ニックネーム）:</label>
+      <input type="text" id="nicknameInput" placeholder="例: 都留文子">
+    </div>
+    <div class="button-group">
+      <button id="recordButton"><span>🎓 録音開始</span></button>
+      <button id="stopButton" disabled><span>⏹ 停止</span></button>
+    </div>
+    <button id="saveButton" disabled><span>💾 録音を保存する (MP3保存)</span></button>
+    <div id="status">管理：マイクを許可してください 🎤</div>
+    <audio id="audioPlayback" controls hidden></audio>
+    <div class="decoration-university">🎓 📚 🎓</div>
+  </div>
+
+  <script>
+    // 【重要】ここにGASの新しいデプロイURLを貼り付けてください
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyGCuIPmPgW5ophLam9eNmcpMgRXJsPgAbG6b7CCBGDqKyLUqd4S0FZjosRAO3jWtYTeg/exec";
+
+    const recordButton = document.getElementById('recordButton');
+    const stopButton = document.getElementById('stopButton');
+    const saveButton = document.getElementById('saveButton');
+    const statusDisplay = document.getElementById('status');
+    const audioPlayback = document.getElementById('audioPlayback');
+    const groupSelect = document.getElementById('groupSelect');
+    const nicknameInput = document.getElementById('nicknameInput');
+
+    let mediaRecorder;
+    let audioChunks = [];
+    let originalAudioBlob = null;
+    let stream = null;
+
+    recordButton.onclick = async () => {
+      if (!groupSelect.value || !nicknameInput.value) {
+        statusDisplay.textContent = '⚠️ クラス/グループ名と名前を入力してください。';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+        mediaRecorder.onstop = () => {
+          originalAudioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+          audioPlayback.src = URL.createObjectURL(originalAudioBlob);
+          audioPlayback.hidden = false;
+          saveButton.disabled = false;
+          stopButton.disabled = true;
+          recordButton.disabled = false;
+          statusDisplay.textContent = '✅ 録音終了。保存の準備ができました。';
+          statusDisplay.className = 'success';
+        };
+        audioChunks = [];
+        mediaRecorder.start();
+        statusDisplay.textContent = '🎓 録音中... お話しください。';
+        statusDisplay.className = 'recording';
+        recordButton.disabled = true;
+        stopButton.disabled = false;
+        saveButton.disabled = true;
+      } catch (err) {
+        statusDisplay.textContent = '❌ マイクが使えません。設定を確認してください。';
+      }
+    };
+
+    stopButton.onclick = () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+
+    saveButton.onclick = async () => {
+      statusDisplay.textContent = '⏳ 録音データを変換中（MP3変換中）...';
+      statusDisplay.className = '';
+      saveButton.disabled = true;
+      try {
+        const mp3Blob = await encodeToMp3(originalAudioBlob);
+        const reader = new FileReader();
+        reader.readAsDataURL(mp3Blob);
+        reader.onloadend = async () => {
+          const base64Data = reader.result.split(',')[1];
+          const timestamp = new Date().toLocaleString().replace(/[\/: ]/g, '-');
+          const fileName = `都留文科大学_クラス${groupSelect.value}_${nicknameInput.value}_${timestamp}.mp3`;
+          const response = await fetch(GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({ audio: base64Data, fileName: fileName, mimeType: 'audio/mpeg' })
+          });
+          const result = await response.json();
+          if (result.status === 'success') {
+            statusDisplay.textContent = '🎉 保存完了。お疲れ様でした！';
+            statusDisplay.className = 'success';
+          } else {
+            throw new Error(result.message);
+          }
+        };
+      } catch (error) {
+        statusDisplay.textContent = `❌ 保存失敗: ${error.message}`;
+        saveButton.disabled = false;
+      }
+    };
+
+    async function encodeToMp3(audioBlob) {
+      const audioContext = new AudioContext();
+      const arrayBuffer = await audioBlob.arrayBuffer();
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+      const mp3encoder = new lamejs.Mp3Encoder(1, audioBuffer.sampleRate, 128);
+      const samples = new Int16Array(audioBuffer.length);
+      const floatData = audioBuffer.getChannelData(0);
+      for (let i = 0; i < floatData.length; i++) { samples[i] = Math.max(-1, Math.min(1, floatData[i])) * 32767; }
+      const mp3Data = [];
+      for (let i = 0; i < samples.length; i += 1152) {
+        const chunk = samples.subarray(i, i + 1152);
+        const mp3buf = mp3encoder.encodeBuffer(chunk);
+        if (mp3buf.length > 0) mp3Data.push(mp3buf);
+      }
+      const finalBuf = mp3encoder.flush();
+      if (finalBuf.length > 0) mp3Data.push(finalBuf);
+      return new Blob(mp3Data, { type: 'audio/mpeg' });
+    }
+  </script>
+</body>
+</html>
