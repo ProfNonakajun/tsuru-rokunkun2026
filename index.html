@@ -176,7 +176,9 @@
         mediaRecorder = new MediaRecorder(stream, options);
 
         mediaRecorder.ondataavailable = event => {
-          audioChunks.push(event.data);
+          if (event.data && event.data.size > 0) {
+            audioChunks.push(event.data);
+          }
         };
 
         mediaRecorder.onstop = () => {
@@ -231,6 +233,8 @@
       statusDisplay.className = '';
       saveButton.disabled = true;
       recordButton.disabled = true;
+      groupSelect.disabled = true;
+      nicknameInput.disabled = true;
 
       try {
         const mp3Blob = await encodeToMp3(originalAudioBlob);
@@ -259,6 +263,7 @@
             if (data.success) {
               statusDisplay.textContent = '🎉 ' + data.message;
               statusDisplay.className = 'success';
+              saveButton.disabled = true; // 保存成功時は再度押せないようにする
             } else {
               statusDisplay.textContent = '❌ 保存失敗: ' + data.message;
               statusDisplay.className = '';
@@ -283,6 +288,8 @@
         statusDisplay.className = '';
         saveButton.disabled = false;
         recordButton.disabled = false;
+        groupSelect.disabled = false;
+        nicknameInput.disabled = false;
       }
     };
 
@@ -292,33 +299,57 @@
       const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
       const numChannels = audioBuffer.numberOfChannels;
       const sampleRate = audioBuffer.sampleRate;
+      
+      // lamejsのエンコーダ初期化
       const mp3encoder = new lamejs.Mp3Encoder(numChannels, sampleRate, 128);
       const mp3Data = [];
-      const pcmData = [audioBuffer.getChannelData(0)];
-      if (numChannels > 1) pcmData.push(audioBuffer.getChannelData(1));
 
-      const samplesLeft = new Int16Array(pcmData[0].length);
-      for (var i = 0; i < pcmData[0].length; i++) {
-        samplesLeft[i] = Math.max(-1, Math.min(1, pcmData[0][i])) * 32767;
+      const pcmDataLeft = audioBuffer.getChannelData(0);
+      const pcmDataRight = numChannels > 1 ? audioBuffer.getChannelData(1) : null;
+
+      // Float32 から Int16 への変換関数
+      function floatToInt16(floatSamples) {
+        const intSamples = new Int16Array(floatSamples.length);
+        for (let i = 0; i < floatSamples.length; i++) {
+          let s = Math.max(-1, Math.min(1, floatSamples[i]));
+          intSamples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return intSamples;
       }
 
-      var samplesRight = null;
-      if (numChannels > 1) {
-        samplesRight = new Int16Array(pcmData[1].length);
-        for (var i = 0; i < pcmData[1].length; i++) {
-          samplesRight[i] = Math.max(-1, Math.min(1, pcmData[1][i])) * 32767;
+      const samplesLeft = floatToInt16(pcmDataLeft);
+      const samplesRight = pcmDataRight ? floatToInt16(pcmDataRight) : null;
+
+      const sampleBlockSize = 1152;
+
+      if (numChannels === 2) {
+        // ステレオの場合、左右のデータを一つのインターリーブ配列にする必要がある
+        for (let i = 0; i < samplesLeft.length; i += sampleBlockSize) {
+          const leftChunk = samplesLeft.subarray(i, i + sampleBlockSize);
+          const rightChunk = samplesRight.subarray(i, i + sampleBlockSize);
+          
+          // lamejsはステレオの場合、引数を2つ渡す仕様（ただし明示的な型指定が必要）
+          const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+          if (mp3buf.length > 0) {
+            mp3Data.push(new Uint8Array(mp3buf));
+          }
+        }
+      } else {
+        // モノラルの場合
+        for (let i = 0; i < samplesLeft.length; i += sampleBlockSize) {
+          const leftChunk = samplesLeft.subarray(i, i + sampleBlockSize);
+          const mp3buf = mp3encoder.encodeBuffer(leftChunk);
+          if (mp3buf.length > 0) {
+            mp3Data.push(new Uint8Array(mp3buf));
+          }
         }
       }
 
-      var blockSize = 1152;
-      for (var i = 0; i < samplesLeft.length; i += blockSize) {
-        var leftChunk = samplesLeft.subarray(i, i + blockSize);
-        var rightChunk = samplesRight ? samplesRight.subarray(i, i + blockSize) : null;
-        var dataBuffer = numChannels === 1 ? mp3encoder.encodeBuffer(leftChunk) : mp3encoder.encodeBuffer(leftChunk, rightChunk);
-        if (dataBuffer.length > 0) mp3Data.push(dataBuffer);
+      const idxFlush = mp3encoder.flush();
+      if (idxFlush.length > 0) {
+        mp3Data.push(new Uint8Array(idxFlush));
       }
-      var finalBuffer = mp3encoder.flush();
-      if (finalBuffer.length > 0) mp3Data.push(finalBuffer);
+
       return new Blob(mp3Data, { type: 'audio/mpeg' });
     }
   </script>
