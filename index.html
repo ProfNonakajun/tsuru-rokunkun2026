@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>都留文科大学 録音処 (復活版)</title>
+  <title>Nona.G 録音処</title>
   <style>
     * { box-sizing: border-box; }
     
@@ -109,14 +109,14 @@
 </head>
 <body>
   <div class="container">
-    <h1>🎓 都留文科大学 録音処</h1>
+    <h1>🎓 Nona.G 録音処</h1>
     <div class="input-group">
-      <label for="groupSelect">🎓 クラス/グループを選択:</label>
+      <label for="groupSelect">🎓 グループを選択:</label>
       <select id="groupSelect">
         <option value="">-- 選択してください --</option>
         <script>
           for (var i = 1; i <= 50; i++) {
-            document.write('<option value="' + i + '">クラス/グループ ' + i + '</option>');
+            document.write('<option value="' + i + '">グループ ' + i + '</option>');
           }
         </script>
       </select>
@@ -157,7 +157,7 @@
       const nicknameValue = nicknameInput.value.trim();
 
       if (!groupValue) {
-        statusDisplay.textContent = '⚠️ クラス/グループを選んでください。';
+        statusDisplay.textContent = '⚠️ グループを選んでください。';
         statusDisplay.className = '';
         return;
       }
